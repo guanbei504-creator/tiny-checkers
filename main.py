@@ -1,7 +1,7 @@
 # Compact engine, hand-written (target <=4096 bytes as main.py).
 import json,os,sys,urllib.request as R
 U=os.environ.get("MAKEFUN_ENV_URL")or sys.exit(1)
-M=100000;V=130
+M=100000;V=135
 A=[[-1]*4 for _ in range(64)];S=A[:32];J=A[32:]
 I=[1<<i for i in range(32)]
 P=[0]*32;Q=[0]*32
@@ -12,11 +12,11 @@ for q in range(32):
   if 0<=x<8 and 0<=y<8:S[q][d]=x*4+(y>>1)
   x+=a;y+=b
   if 0<=x<8 and 0<=y<8:J[q][d]=x*4+(y>>1)
- m=(0,0,2,4,7,11,16,0)[r]
- m+=3*(2<=r<=5 and 2<=f<=5)
- m-=f in(0,7)
- if r==0:m+=8 if f in(2,6) else 4 if f==4 else 0
- P[q]=m;Q[q]=3*(min(f,7-f)+min(r,7-r))-6
+ m=(21,32,16,29,21,14,13,0)[r]
+ m+=6*(2<=r<=5 and 2<=f<=5)
+ m-=3*(f in(0,7))
+ if r==0:m+=31 if f in(2,6) else 40 if f==4 else 0
+ P[q]=m;Q[q]=1*(min(f,7-f)+min(r,7-r))-1
 T={};KL={};Z=[0,20000,0]
 def po(h,b):
  q=R.Request(U+h,data=json.dumps(b).encode())
@@ -41,9 +41,9 @@ def gc(q,k,f,l,o,t,Ta,c,x,p,n):
   v=S[q][d]
   if not t&I[v]:continue
   A=1;w=Ta|I[v];e=p|y<<(5*n)
-  if not k and c&I[y]:x.append((e|n+1<<25,w,1))
+  if not k and c&I[y]:x.append((e|n+1<<70,w,1))
   else:gc(y,k,f,l,o&~I[v],t&~I[v],w,c,x,e,n+1)
- if not A and Ta:x.append((p|n<<25,Ta,0))
+ if not A and Ta:x.append((p|n<<70,Ta,0))
 def gm(B,W,K,s):
  u=B if s==0 else W;t=W if s==0 else B;o=u|t;c=15<<28 if s==0 else 15
  x=[];y=[];m=u
@@ -52,7 +52,7 @@ def gm(B,W,K,s):
   gc(q,k,f,l,o&~b,t,0,c,x,q,1)
   for d in range(f,l+1):
    z=S[q][d]
-   if z>=0 and not o&I[z]:y.append((q|z<<5|2<<25,0,not k and c&I[z]))
+   if z>=0 and not o&I[z]:y.append((q|z<<5|2<<70,0,not k and c&I[z]))
  return x or y
 def ev(B,W,K,s):
  A=C=0;m=B
@@ -65,9 +65,9 @@ def ev(B,W,K,s):
   b=m&-m;q=b.bit_length()-1;m^=b
   if K&b:A-=V;C-=Q[31-q]
   else:A-=100;C-=P[31-q]
- A+=C+int(A*(24-(B|W).bit_count())/96)
+ A+=C+int(A*(24-(B|W).bit_count())/672)
  return A if s==0 else-A
-def Y(p):return p>>5*(p>>25)-5&31
+def Y(p):return p>>5*(p>>70)-5&31
 def mk(B,W,K,s,v):
  p=v[0];f=p&31;t=Y(p);z=v[1]
  if s==0:B=B^I[f]|I[t];W&=~z
@@ -140,4 +140,4 @@ while 1:
  while g["status"]=="your_move":
   B,W,K,s,q=pp(g["position"])
   v=rt(B,W,K,s,q,g["plies"],g.get("opponent_rating")or 0)
-  g=po("/move",{"game":g["game"],"move":"".join(nm((v[0]>>(5*i))&31)for i in range(v[0]>>25))})
+  g=po("/move",{"game":g["game"],"move":"".join(nm((v[0]>>(5*i))&31)for i in range(v[0]>>70))})
